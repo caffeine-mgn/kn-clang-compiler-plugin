@@ -1,6 +1,7 @@
 package pw.binom.kotlin.clang.konan
 
 import org.jetbrains.kotlin.konan.target.Family
+import org.jetbrains.kotlin.konan.target.HostManager
 import org.jetbrains.kotlin.konan.target.KonanTarget
 private const val IOS_VERSION="14.0"
 private const val WATCHOS_VERSION="7.0"
@@ -10,13 +11,18 @@ private const val WATCHOS_VERSION="7.0"
  * this Kotlin/Native target. Used by `JdkIncludeResolver` to wire the JVM
  * JNI include path automatically — see `clangBuildJni` in the `kn-clang` module.
  *
- * Linux and Android share the Linux JNI headers (OpenJDK ships one
- * `jni_md.h` per ABI, not per API); Apple targets use the darwin headers,
- * and MinGW uses the Win32 headers.
+ * Linux targets use the Linux JNI headers, Apple targets the darwin
+ * headers, and MinGW the Win32 headers. Android has no JDK of its own:
+ * a host JDK ships only its own platform's `jni_md.h` (e.g. `darwin` on
+ * a macOS runner), so ANDROID resolves to the *host* platform
+ * ([HostManager.host]), not to a hard-coded `linux` — otherwise
+ * `JdkIncludePaths.isUsable()` is false on macOS and the per-target
+ * `buildJni...Android*` tasks are silently SKIPPED.
  */
 val KonanTarget.jdkIncludePlatform: String
     get() = when (family) {
-        Family.LINUX, Family.ANDROID -> "linux"
+        Family.LINUX -> "linux"
+        Family.ANDROID -> HostManager.host.jdkIncludePlatform
         Family.OSX -> "darwin"
         Family.MINGW -> "win32"
         else -> "linux"

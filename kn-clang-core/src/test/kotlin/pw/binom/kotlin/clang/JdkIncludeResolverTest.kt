@@ -13,11 +13,19 @@ import java.nio.file.Files
 class JdkIncludeResolverTest {
 
     @Test
-    fun `linux and android targets share the linux jni_md subdir`() {
+    fun `linux targets use the linux jni_md subdir`() {
         assertEquals("linux", KonanTarget.LINUX_X64.jdkIncludePlatform)
         assertEquals("linux", KonanTarget.LINUX_ARM64.jdkIncludePlatform)
-        assertEquals("linux", KonanTarget.ANDROID_ARM64.jdkIncludePlatform)
-        assertEquals("linux", KonanTarget.ANDROID_X64.jdkIncludePlatform)
+    }
+
+    @Test
+    fun `android targets use the host platform jni_md subdir`() {
+        // A host JDK ships only its own platform's jni_md.h (darwin on
+        // macOS, linux on Linux); a hard-coded "linux" made
+        // isUsable() false on macOS runners and silently skipped the
+        // buildJni...Android* tasks.
+        assertEquals(HostManager.host.jdkIncludePlatform, KonanTarget.ANDROID_ARM64.jdkIncludePlatform)
+        assertEquals(HostManager.host.jdkIncludePlatform, KonanTarget.ANDROID_X64.jdkIncludePlatform)
     }
 
     @Test
